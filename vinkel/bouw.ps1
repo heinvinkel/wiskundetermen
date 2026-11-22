@@ -56,14 +56,20 @@ function Get-DataUri([string]$pad, [int]$maxBreedte = 1920, [int]$kwaliteit = 80
 
 function Kies($eigen, $reserve) { if (Test-Path $eigen) { return $eigen } elseif ($reserve -and (Test-Path $reserve)) { return $reserve } else { return $null } }
 
-$pdok = 'Luchtfoto: © Beeldmateriaal.nl / PDOK'
-$goog = '© Google'
+# Tekens via code (dit script wordt in Windows PowerShell niet als UTF-8 gelezen)
+$C = [char]0x00A9; $S = [char]0x2013
+$pdok = "Luchtfoto: $C Beeldmateriaal.nl / PDOK"
+$goog = "$C Google"
+$imp  = "Impressie $S indicatief"
 
 $a = Kies 'overview.png'   'bronnen\luchtfoto-overzicht-pdok.jpg'
 $b = Kies 'ingezoomd.png'  'bronnen\luchtfoto-perceel-pdok.jpg'
 $d = Kies 'streetview.png' $null
 $e = Kies 'tzijl.png'      'bronnen\tzijl-lindenlaan.jpg'
 $e2 = Kies 'tzijl-plein.png' 'bronnen\tzijl-plein.jpg'
+# Slide "Rondkijken": impressies vanaf de twee standpunten (optioneel; anders illustratie)
+$f = Kies 'zicht-rood.png' $null
+$gz = Kies 'zicht-geel.png' $null
 
 $html = Get-Content 'sjabloon.html' -Raw -Encoding UTF8
 $vervang = @{
@@ -72,9 +78,13 @@ $vervang = @{
     '__IMG_D__'   = $(if ($d) { Get-DataUri $d 1920 82 $SV_CROP } else { '' })
     '__IMG_E__'   = $(if ($e) { Get-DataUri $e 1920 84 } else { '' })
     '__IMG_E2__'  = $(if ($e2) { Get-DataUri $e2 1920 78 } else { '' })
+    '__IMG_F__'   = $(if ($f) { Get-DataUri $f 1920 84 } else { '' })
+    '__IMG_G__'   = $(if ($gz) { Get-DataUri $gz 1920 84 } else { '' })
+    '__BRON_F__'  = $(if ($f) { $imp } else { '__BRON_F__' })
+    '__BRON_G__'  = $(if ($gz) { $imp } else { '__BRON_G__' })
     '__BRON_A__'  = $(if ($a -eq 'overview.png') { $goog } else { $pdok })
     '__BRON_B__'  = $(if ($b -eq 'ingezoomd.png') { $goog } else { $pdok })
-    '__BRON_D__'  = $(if ($d) { $goog } else { 'Illustratie – [vervang door streetview.png]' })
+    '__BRON_D__'  = $(if ($d) { $goog } else { "Illustratie $S [vervang door streetview.png]" })
 }
 foreach ($k in $vervang.Keys) { $html = $html.Replace($k, $vervang[$k]) }
 [System.IO.File]::WriteAllText((Join-Path $hier 'vinkel-presentatie.html'), $html, (New-Object System.Text.UTF8Encoding($false)))
