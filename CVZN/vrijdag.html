@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aanwezigheid – Eerste vrijdag</title>
+<style>
+  :root { color-scheme: light; --ink:#172033; --muted:#64748b; --line:#e2e8f0; --accent:#2563eb; --bg:#f5f7fb; }
+  * { box-sizing:border-box }
+  body { margin:0; font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif; color:var(--ink); background:var(--bg) }
+  header { background:#14213d; color:white; padding:32px 22px }
+  header .inner, main { max-width:1100px; margin:auto }
+  h1 { margin:0 0 6px; font-size:clamp(1.7rem,4vw,2.4rem) }
+  header p { margin:0; color:#dbeafe }
+  main { padding:24px 18px 56px }
+  section { background:white; border:1px solid var(--line); border-radius:16px; padding:22px; margin:0 0 20px; box-shadow:0 4px 18px #0f172a08 }
+  h2 { margin:0 0 12px; font-size:1.2rem }
+  .muted, .hint { color:var(--muted); font-size:.92rem }
+  .toolbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:14px 0 }
+  input, button { font:inherit; border-radius:9px; padding:9px 12px; border:1px solid var(--line) }
+  input[type=text] { min-width:220px; flex:1 }
+  button { cursor:pointer; background:var(--accent); color:white; border-color:var(--accent); font-weight:600 }
+  button.secondary { background:white; color:var(--ink); border-color:var(--line) }
+  button.danger { background:#fff; color:#b91c1c; border-color:#fecaca }
+  .table-wrap { overflow:auto; border:1px solid var(--line); border-radius:10px }
+  table { width:100%; border-collapse:collapse; min-width:620px }
+  th,td { padding:11px 12px; text-align:center; border-bottom:1px solid var(--line); white-space:nowrap }
+  td input[type=checkbox] { width:22px; height:22px; accent-color:var(--accent); cursor:pointer }
+  .mobile-list { display:none }
+  .person-card { border:1px solid var(--line); border-radius:12px; padding:14px; margin:10px 0; }
+  .person-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; }
+  .person-name { font-weight:700; overflow-wrap:anywhere; }
+  .total-pill { background:#eff6ff; color:#1d4ed8; border-radius:999px; padding:5px 10px; font-weight:700; white-space:nowrap; }
+  .month-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+  .month-cell { background:#f8fafc; border-radius:9px; padding:9px 6px; display:flex; flex-direction:column; align-items:center; gap:5px; font-size:.88rem; }
+  .month-cell input { width:24px; height:24px; accent-color:var(--accent); }
+  .mobile-delete { background:white; color:#b91c1c; border-color:#fecaca; padding:5px 9px; }
+  .mobile-year { font-size:1.05rem; font-weight:700; }
+  th { background:#f8fafc; font-size:.9rem; color:#475569 }
+  th:first-child, td:first-child { text-align:left; position:sticky; left:0; background:white }
+  th:first-child { background:#f8fafc }
+  tr:last-child td { border-bottom:0 }
+  td.count { font-weight:700; color:#1d4ed8 }
+  .excel-frame { display:block; width:100%; height: min(78vh, 760px); min-height:560px; border:1px solid var(--line); border-radius:10px; background:#f8fafc }
+  .empty { padding:30px; text-align:center; color:var(--muted) }
+  .status { min-height:1.4em; color:#166534; font-size:.9rem }
+  @media(max-width:640px) {
+    header { padding:24px 18px }
+    main { padding:14px 12px 36px }
+    section { padding:15px; border-radius:13px }
+    .toolbar { align-items:stretch }
+    .toolbar input[type=text] { min-width:100%; width:100% }
+    .toolbar button { flex:1 1 100%; min-height:44px }
+    .table-wrap { display:none }
+    .mobile-list { display:block }
+    .month-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .excel-frame { height:72vh; min-height:520px }
+    .hint { font-size:.85rem }
+  }
+</style>
+</head>
+<body>
+<header><div class="inner">
+  <h1>Aanwezigheid – Eerste vrijdag</h1>
+  <p>Houd per persoon bij wie aanwezig was op de eerste vrijdag van iedere maand.</p>
+</div></header>
+<main>
+  <section>
+    <h2>1. Aanwezigheidsregistratie</h2>
+    <p class="muted">De maandkolommen worden automatisch gevuld met de eerste vrijdag. Vink een vakje aan als iemand aanwezig was. De telling wordt direct bijgewerkt.</p>
+    <div class="toolbar">
+      <label for="year">Jaar:</label><input id="year" type="number" min="2000" max="2100" style="width:110px;flex:0 0 110px">
+      <input id="person" type="text" placeholder="Naam van deelnemer">
+      <button id="add">Persoon toevoegen</button>
+      <button class="secondary" id="csv">Download als CSV</button>
+    </div>
+    <div class="table-wrap" id="table"></div><div class="mobile-list" id="mobileList"></div>
+    <div class="toolbar">
+      <button class="secondary" id="save">Bewaar wijzigingen</button>
+      <button class="danger" id="clear">Wis lokale registratie</button>
+    </div>
+    <div class="status" id="status" aria-live="polite"></div>
+    <p class="hint">De registratie wordt lokaal in deze browser bewaard. Gebruik CSV om een kopie in Excel te openen. Deze gegevens worden niet automatisch naar het ingesloten Excelbestand geschreven.</p>
+  </section>
+
+  <section>
+    <h2>2. Excelbestand insluiten</h2>
+    <p class="muted">Plaats je Excelbestand in OneDrive of SharePoint en plak hieronder de insluitlink. Kies in Excel voor <em>Insluiten</em> en kopieer de iframe-/insluit-URL.</p>
+    <div class="toolbar">
+      <input id="excelUrl" type="text" placeholder="Plak hier de Excel-insluitlink (https://...)">
+      <button id="embed">Excel tonen</button>
+    </div>
+    <div id="excelArea">
+      <iframe class="excel-frame"
+        src="https://1drv.ms/x/c/ebcdd4c57331f9b2/IQSaWu4d1YE2SLZEkzSmhI3BAV47gFFA15Ml-IekBxtOPg0?em=2"
+        title="Excelbestand uit OneDrive"
+        loading="lazy"
+        allowfullscreen></iframe>
+    </div>
+    <p class="hint">Let op: deel het bestand met de juiste personen. De toegangsrechten van OneDrive/SharePoint blijven van toepassing.</p>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const today = new Date();
+  $('year').value = today.getFullYear();
+  const key = 'eerste-vrijdag-aanwezigheid-v1';
+  let data = { people: [], checks: {} };
+  try { data = {...data, ...JSON.parse(localStorage.getItem(key) || '{}')}; } catch {}
+  const firstFriday = (year, month) => {
+    const d = new Date(year, month, 1);
+    return 1 + ((5 - d.getDay() + 7) % 7);
+  };
+  const months = ['Jan','Feb','Mrt','Apr','Mei','Jun','Jul','Aug','Sep','Okt','Nov','Dec'];
+  function render() {
+    const year = Number($('year').value) || today.getFullYear();
+    let out = '<table><thead><tr><th>Naam</th>';
+    for(let m=0;m<12;m++) out += `<th>${months[m]}<br><span class="muted">${firstFriday(year,m)}e</span></th>`;
+    out += '<th>Totaal</th></tr></thead><tbody>';
+    if (!data.people.length) out += '<tr><td colspan="14" class="empty">Voeg hierboven de eerste persoon toe.</td></tr>';
+    data.people.forEach((name,i) => {
+      let count=0, cells='';
+      for(let m=0;m<12;m++) {
+        const k=`${year}-${m}-${i}`, checked=!!data.checks[k];
+        if(checked) count++;
+        cells += `<td><input aria-label="${escapeHtml(name)}, ${months[m]}" type="checkbox" data-key="${k}" ${checked?'checked':''}></td>`;
+      }
+      out += `<tr><td>${escapeHtml(name)} <button class="danger" data-remove="${i}" title="Verwijder persoon" style="padding:3px 8px;margin-left:6px">×</button></td>${cells}<td class="count">${count}/12</td></tr>`;
+    });
+    out += '</tbody></table>';
+    $('table').innerHTML=out;
+
+    let mobile='';
+    if (!data.people.length) mobile='<div class="empty">Voeg hierboven de eerste persoon toe.</div>';
+    data.people.forEach((name,i) => {
+      let count=0, cells='';
+      for(let m=0;m<12;m++) {
+        const k=`${year}-${m}-${i}`, checked=!!data.checks[k];
+        if(checked) count++;
+        cells += `<label class="month-cell"><span>${months[m]} · ${firstFriday(year,m)}</span><input aria-label="${escapeHtml(name)}, ${months[m]}" type="checkbox" data-key="${k}" ${checked?'checked':''}></label>`;
+      }
+      mobile += `<article class="person-card"><div class="person-head"><span class="person-name">${escapeHtml(name)}</span><span class="total-pill">${count} / 12 keer</span><button class="mobile-delete" data-remove="${i}" aria-label="Verwijder ${escapeHtml(name)}">×</button></div><div class="month-grid">${cells}</div></article>`;
+    });
+    $('mobileList').innerHTML=mobile;
+    const root = $('table');
+    [root, $('mobileList')].forEach(container => {
+      container.querySelectorAll('input[type=checkbox]').forEach(el => el.addEventListener('change', e => {
+        data.checks[e.target.dataset.key]=e.target.checked; persist(); render();
+      }));
+      container.querySelectorAll('[data-remove]').forEach(el => el.addEventListener('click', () => {
+        const i=Number(el.dataset.remove), next={};
+        Object.entries(data.checks).forEach(([k,v]) => {
+          const parts=k.split('-'), idx=Number(parts.pop());
+          if(idx<i) next[k]=v; else if(idx>i) next[[...parts,idx-1].join('-')]=v;
+        });
+        data.checks=next; data.people.splice(i,1); persist(); render();
+      }));
+    });
+  }
+  function escapeHtml(s) { return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function persist() { localStorage.setItem(key,JSON.stringify(data)); $('status').textContent='Wijzigingen bewaard in deze browser.'; }
+  $('add').addEventListener('click', () => {
+    const name=$('person').value.trim(); if(!name) return;
+    data.people.push(name); $('person').value=''; persist(); render();
+  });
+  $('person').addEventListener('keydown',e=>{if(e.key==='Enter')$('add').click()});
+  $('year').addEventListener('change',render);
+  $('save').addEventListener('click',persist);
+  $('clear').addEventListener('click',()=>{if(confirm('Weet je zeker dat je alle lokale registratie wilt wissen?')){data={people:[],checks:{}};persist();render();}});
+  $('csv').addEventListener('click',()=>{
+    const year=Number($('year').value);
+    const rows=[['Naam',...months.map((m,i)=>`${m} ${firstFriday(year,i)}`),'Totaal']];
+    data.people.forEach((name,i)=>{
+      let n=0; const vals=months.map((m,j)=>{const v=!!data.checks[`${year}-${j}-${i}`]; if(v)n++; return v?'Aanwezig':'Afwezig';});
+      rows.push([name,...vals,n]);
+    });
+    const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+    const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`aanwezigheid-${year}.csv`;a.click();URL.revokeObjectURL(a.href);
+  });
+  $('embed').addEventListener('click',()=>{
+    const url=$('excelUrl').value.trim();
+    if(!/^https:\/\/[^ ]+/i.test(url)){alert('Vul een geldige https-insluitlink in.');return;}
+    const frame=document.createElement('iframe'); frame.className='excel-frame'; frame.src=url;
+    frame.title='Ingesloten Excelbestand'; frame.setAttribute('loading','lazy'); frame.setAttribute('allowfullscreen','');
+    $('excelArea').className=''; $('excelArea').replaceChildren(frame);
+  });
+  render();
+})();
+</script>
+</body>
+</html>
