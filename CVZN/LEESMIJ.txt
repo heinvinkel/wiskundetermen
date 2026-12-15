@@ -1,0 +1,32 @@
+EXCEL DELEN - WEBSITE MET VIER BENOEMDE PAGINA'S
+
+Pagina's:
+- huidige-stand.html: Huidige stand
+- ranglijst.html: Ranglijst
+- all-time-ranglijst.html: All-time ranglijst
+- organisatoren.html: Organisatoren
+- index.html: startpagina
+- style.css: mobiele en desktop vormgeving
+
+Navigatie:
+Elke van de vier Excel-pagina's heeft bovenaan precies drie knoppen die naar
+de andere drie pagina's verwijzen. De naam van de huidige pagina staat niet
+als knop in de navigatie.
+
+Excel-bestanden insluiten:
+1. Open het betreffende Excel-bestand in Excel voor het web via OneDrive of SharePoint.
+2. Kies Bestand > Delen / Insluiten en maak een insluitcode.
+3. Open de juiste HTML-pagina in een teksteditor.
+4. Zoek de <div class="placeholder">...</div> binnen het Excel-overzicht.
+5. Vervang die volledige placeholder door de iframe-insluitcode van dat Excel-bestand.
+6. Herhaal dit voor alle vier pagina's.
+
+Voorbeeld:
+<iframe src="PLAK-HIER-DE-EXCEL-INSLUITLINK" width="100%" height="600"></iframe>
+
+Let op:
+- Zorg dat bezoekers kijkrechten hebben op de Excel-bestanden.
+- Een gewone deel-link is niet altijd een geschikte insluitlink.
+- Upload alle HTML-bestanden en style.css samen naar je webhosting.
+- De mobiele navigatie toont de drie knoppen bovenaan in een overzichtelijke rij.
+- Brede Excel-tabellen kunnen binnen Excel nog horizontaal scrollen.
